@@ -6,35 +6,13 @@ on:
   push:
     branches: [main]
 
-# Workflow alinhado a docs/testing/test-strategy.md
-# Jobs reais serão habilitados quando backend (Spring Boot) e frontend (Vue 3) existirem.
-
 jobs:
-  # ---------------------------------------------------------------------------
-  # Backend — unit + integração (quando o módulo existir)
-  # ---------------------------------------------------------------------------
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
-    # Descomente quando houver build.gradle / pom.xml na raiz ou em /backend
-    if: false
     defaults:
       run:
         working-directory: backend
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: portal
-          POSTGRES_PASSWORD: portal
-          POSTGRES_DB: portal_mei_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U portal -d portal_mei_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
@@ -43,25 +21,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+          cache: maven
 
       - name: Run tests
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/portal_mei_test
-          SPRING_DATASOURCE_USERNAME: portal
-          SPRING_DATASOURCE_PASSWORD: portal
-        run: |
-          # ./gradlew test --no-daemon
-          # ou: ./mvnw -B test
-          echo "Placeholder: habilitar quando o backend existir"
+        run: mvn -B test
 
-  # ---------------------------------------------------------------------------
-  # Frontend — lint + unit (quando o módulo existir)
-  # ---------------------------------------------------------------------------
   frontend:
-    name: Frontend lint & unit
+    name: Frontend build
     runs-on: ubuntu-latest
-    if: false
     defaults:
       run:
         working-directory: frontend
@@ -71,20 +38,18 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "20"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/package.json
 
-      - name: Install & test
-        run: |
-          # npm ci
-          # npm run lint
-          # npm run test:unit
-          echo "Placeholder: habilitar quando o frontend existir"
+      - name: Install
+        run: npm install
 
-  # ---------------------------------------------------------------------------
-  # Docs / estrutura — sempre roda (valida que a branch de docs está íntegra)
-  # ---------------------------------------------------------------------------
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:8080/api/v1
+
   docs-structure:
     name: Docs structure check
     runs-on: ubuntu-latest
@@ -102,6 +67,7 @@ jobs:
             docs/architecture/data-model.md
             docs/architecture/security.md
             docs/architecture/decisions.md
+            docs/api/rest-contract.md
             docs/backlog/epics.md
             docs/backlog/user-stories.md
             docs/backlog/acceptance-criteria.md
