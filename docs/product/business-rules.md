@@ -55,17 +55,34 @@ Valores ainda **não aprovados**. Alternativas sugeridas para decisão do Rodrig
 - BR-20: Recibo gerado pode ser vinculado a um lançamento de receita.
 - BR-21: Recibo não substitui nota fiscal (aviso legal no PDF e na UI).
 
-## 7. Controle financeiro e faturamento
+## 7. Controle financeiro e indicadores (separação obrigatória)
+
+Esta seção define a **semântica oficial** dos indicadores. A UI, a API e os relatórios devem usar os mesmos termos.
+
+| Conceito | Definição no produto | Como calcular |
+|----------|----------------------|---------------|
+| **Receita** | Entrada de valor registrada pelo MEI | Lançamento com `type = REVENUE` |
+| **Despesa** | Saída de valor registrada pelo MEI | Lançamento com `type = EXPENSE` |
+| **Faturamento (do período)** | Soma das **receitas** no período | Σ receitas em `[from, to]` |
+| **Resultado financeiro (lucro simplificado)** | Faturamento − Despesas no período | `revenueTotal − expenseTotal` |
+| **Faturamento acumulado no ano (YTD)** | Soma das receitas desde 1º de janeiro do ano civil até a data de referência | Σ receitas no ano |
+| **Limite anual do MEI** | Teto legal/configurável de faturamento anual para acompanhamento | Valor **configurável** (não hardcoded). Exibido junto ao YTD quando definido |
+
+### Regras
 
 - BR-22: **Receita** = entrada de valor no caixa/conta do MEI.
 - BR-23: **Despesa** = saída de valor.
 - BR-24: **Faturamento** (no contexto do produto) = soma das receitas no período (visão de vendas/serviços prestados).
-- BR-25: **Lucro** (visão simplificada do MVP) = Receitas − Despesas no período.
+- BR-25: **Resultado financeiro / lucro simplificado** = Receitas − Despesas no período.  
+  **Não** chamar esse valor de “faturamento”.
 - BR-26: Lançamentos devem registrar data de competência (e, opcionalmente, data de pagamento).
 - BR-27: Exclusão de lançamento deve ser soft-delete ou gerar registro de auditoria (decisão pendente).
 - BR-28: Categorias padrão sugeridas (configuráveis):
   - Receitas: Serviços, Vendas, Outros.
   - Despesas: Materiais, Aluguel, Marketing, Transporte, Impostos, Outros.
+- BR-28A: O dashboard e o endpoint `/financial-summary` devem exibir **separadamente**: faturamento do período, despesas, resultado financeiro e faturamento acumulado no ano.
+- BR-28B: O limite anual do MEI é **configurável** (parâmetro de sistema ou por conta). Não codificar valor fixo de legislação no código-fonte.
+- BR-28C: O produto **não** emite nota fiscal e **não** substitui obrigações acessórias; os indicadores são de apoio gerencial.
 
 ## 8. Documentos PDF
 
@@ -93,5 +110,6 @@ Valores ainda **não aprovados**. Alternativas sugeridas para decisão do Rodrig
 6. **Multi-usuário no futuro**: o modelo de dados deve já prever `organization_id` / `mei_id` separado de `user_id`?
 7. **Categorias financeiras**: fixas no MVP ou 100% customizáveis pelo usuário.
 8. **Cálculo de preço salvo**: permitir salvar “preços calculados” como catálogo de serviços/produtos no MVP?
+9. **Valor inicial do limite anual de faturamento MEI** a ser usado como default configurável (apenas para acompanhamento, sem integração oficial).
 
 Documentar a decisão escolhida em `docs/architecture/decisions.md` quando aprovada.
