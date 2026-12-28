@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Workflow alinhado a docs/testing/test-strategy.md
+# Jobs reais serão habilitados quando backend (Spring Boot) e frontend (Vue 3) existirem.
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Backend — unit + integração (quando o módulo existir)
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    # Descomente quando houver build.gradle / pom.xml na raiz ou em /backend
+    if: false
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: portal
+          POSTGRES_PASSWORD: portal
+          POSTGRES_DB: portal_mei_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portal -d portal_mei_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Run tests
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/portal_mei_test
+          SPRING_DATASOURCE_USERNAME: portal
+          SPRING_DATASOURCE_PASSWORD: portal
+        run: |
+          # ./gradlew test --no-daemon
+          # ou: ./mvnw -B test
+          echo "Placeholder: habilitar quando o backend existir"
+
+  # ---------------------------------------------------------------------------
+  # Frontend — lint + unit (quando o módulo existir)
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend lint & unit
+    runs-on: ubuntu-latest
+    if: false
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install & test
+        run: |
+          # npm ci
+          # npm run lint
+          # npm run test:unit
+          echo "Placeholder: habilitar quando o frontend existir"
+
+  # ---------------------------------------------------------------------------
+  # Docs / estrutura — sempre roda (valida que a branch de docs está íntegra)
+  # ---------------------------------------------------------------------------
+  docs-structure:
+    name: Docs structure check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required documentation files
+        run: |
+          set -e
+          required=(
+            docs/product/vision.md
+            docs/product/requirements.md
+            docs/product/business-rules.md
+            docs/architecture/overview.md
+            docs/architecture/data-model.md
+            docs/architecture/security.md
+            docs/architecture/decisions.md
+            docs/backlog/epics.md
+            docs/backlog/user-stories.md
+            docs/backlog/acceptance-criteria.md
+            docs/testing/test-strategy.md
+            docs/roadmap.md
+          )
+          missing=0
+          for f in "${required[@]}"; do
+            if [[ ! -f "$f" ]]; then
+              echo "MISSING: $f"
+              missing=1
+            else
+              echo "OK: $f"
+            fi
+          done
+          if [[ $missing -ne 0 ]]; then
+            echo "One or more required documentation files are missing."
+            exit 1
+          fi
+          echo "All required documentation files are present."
