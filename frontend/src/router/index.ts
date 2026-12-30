@@ -4,10 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    {
-      path: '/',
-      redirect: '/dashboard',
-    },
+    { path: '/', redirect: '/dashboard' },
     {
       path: '/login',
       name: 'login',
@@ -30,6 +27,30 @@ const router = createRouter({
       path: '/perfil',
       name: 'perfil',
       component: () => import('@/views/ProfileView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/calculadora',
+      name: 'calculadora',
+      component: () => import('@/views/PricingView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/orcamentos',
+      name: 'orcamentos',
+      component: () => import('@/views/QuotesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/recibos',
+      name: 'recibos',
+      component: () => import('@/views/ReceiptsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/financeiro',
+      name: 'financeiro',
+      component: () => import('@/views/FinanceView.vue'),
       meta: { requiresAuth: true },
     },
   ],
