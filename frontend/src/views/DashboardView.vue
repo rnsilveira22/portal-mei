@@ -2,64 +2,101 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import http from '@/services/http'
 
-const auth = useAuthStore()
 const router = useRouter()
+const auth = useAuthStore()
 const loading = ref(true)
-const loadError = ref<string | null>(null)
+const error = ref('')
+const data = ref<any>(null)
 
-onMounted(async () => {
+function money(v: number | string | null | undefined) {
+  const n = Number(v ?? 0)
+  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
   try {
-    await auth.loadProfile()
-  } catch {
-    loadError.value = 'Não foi possível carregar o perfil'
+    const { data: res } = await http.get('/dashboard')
+    data.value = res
+  } catch (e: any) {
+    error.value = e?.response?.data?.message || 'Falha ao carregar dashboard'
   } finally {
     loading.value = false
   }
-})
+}
 
 function logout() {
   auth.logout()
-  router.push('/login')
+  router.push({ name: 'login' })
 }
+
+onMounted(load)
 </script>
 
 <template>
-  <div style="max-width: 960px; margin: 0 auto; padding: 1.5rem">
-    <header style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem">
-      <div>
-        <h1 style="margin: 0">Dashboard</h1>
-        <p style="margin: 0.25rem 0 0; color: var(--muted)">Visão inicial do Meu Portal MEI</p>
-      </div>
-      <div style="display: flex; gap: 0.75rem">
-        <RouterLink class="btn" to="/perfil" style="background: white; color: var(--primary); border: 1px solid var(--border)">Perfil MEI</RouterLink>
-        <button class="btn" type="button" @click="logout">Sair</button>
-      </div>
+  <div class="page">
+    <header class="top">
+      <h1>Meu Portal MEI</h1>
+      <nav>
+        <RouterLink to="/dashboard">Dashboard</RouterLink>
+        <RouterLink to="/calculadora">Calculadora</RouterLink>
+        <RouterLink to="/orcamentos">Orçamentos</RouterLink>
+        <RouterLink to="/recibos">Recibos</RouterLink>
+        <RouterLink to="/financeiro">Financeiro</RouterLink>
+        <RouterLink to="/perfil">Perfil</RouterLink>
+        <button class="link" @click="logout">Sair</button>
+      </nav>
     </header>
 
-    <div v-if="loading" class="card">Carregando…</div>
-    <div v-else-if="loadError" class="card error">{{ loadError }}</div>
-    <div v-else class="stack">
-      <section class="card">
-        <h2 style="margin-top: 0">Olá, {{ auth.profile?.mei?.legalName || 'MEI' }}</h2>
-        <p style="color: var(--muted); margin-bottom: 0">
-          Conta: {{ auth.profile?.email }} · Plano: <strong>{{ auth.profile?.plan?.planCode }}</strong>
-        </p>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-top: 0">Limites do plano</h3>
-        <ul>
-          <li v-for="limit in auth.profile?.plan?.limits || []" :key="limit.resource">
-            {{ limit.resource }}:
-            <strong>{{ limit.limitValue == null ? 'Ilimitado' : limit.limitValue }}</strong>
-            <span v-if="limit.limitValue != null"> (usado: {{ limit.used ?? 0 }})</span>
-          </li>
-        </ul>
-        <p style="color: var(--muted); margin-bottom: 0">
-          Módulos de calculadora, orçamentos, recibos e financeiro serão liberados nos próximos incrementos.
-        </p>
-      </section>
-    </div>
+    <p v-if="loading">Carregando…</p>
+    <p v-else-if="error" class="error">{{ error }}</p>
+    <template v-else-if="data">
+      <h2>Olá, {{ data.greetingName || 'MEI' }}</h2>
+      <div class="cards">
+        <div class="card">
+          <span>Faturamento do mês</span>
+          <strong>{{ money(data.monthRevenue) }}</strong>
+        </div>
+        <div class="card">
+          <span>Despesas do mês</span>
+          <strong>{{ money(data.monthExpense) }}</strong>
+        </div>
+        <div class="card">
+          <span>Resultado financeiro</span>
+          <strong>{{ money(data.monthResult) }}</strong>
+        </div>
+        <div class="card">
+          <span>Faturamento no ano (YTD)</span>
+          <strong>{{ money(data.yearToDateRevenue) }}</strong>
+        </div>
+        <div class="card">
+          <span>Orçamentos no mês</span>
+          <strong>{{ data.quotesThisMonth }}</strong>
+        </div>
+        <div class="card">
+          <span>Recibos no mês</span>
+          <strong>{{ data.receiptsThisMonth }}</strong>
+        </div>
+        <div class="card">
+          <span>Plano</span>
+          <strong>{{ data.plan?.planCode || 'FREE' }}</strong>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
+
+<style scoped>
+.page { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+nav a, .link { color: #0b5fff; text-decoration: none; background: none; border: none; cursor: pointer; font: inherit; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.card { background: #f6f8fb; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: .35rem; }
+.card span { color: #556; font-size: .9rem; }
+.card strong { font-size: 1.25rem; }
+.error { color: #b00020; }
+</style>
