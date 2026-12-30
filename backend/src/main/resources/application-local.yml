@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/portal_mei
+    username: portal_mei
+    password: change_me_strong_password
+    driver-class-name: org.postgresql.Driver

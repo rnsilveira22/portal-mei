@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:portal_mei_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    secret: test-secret-key-must-be-long-enough-for-hs256-algorithm
+    expiration-ms: 3600000
